@@ -18,7 +18,8 @@ env/
 .ipynb_checkpoints/
 
 # LaTeX build files
-_minted/
+_minted*/
+*.minted
 *.aux
 *.bbl
 *.listing

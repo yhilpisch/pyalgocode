@@ -75,7 +75,7 @@ def run_lag_strategy(X: np.ndarray, y: np.ndarray,
                      cost: float=0.0001) -> np.ndarray:
     """Compute strategy returns from lagged OLS predictions."""
     X_design = np.column_stack([np.ones(X.shape[0]), X])
-    y_pred = X_design @ beta  # one-step-ahead forecasts
+    y_pred = X_design @ beta  # fitted returns when beta is estimated in-sample
 
     pos = np.sign(y_pred)  # -1, 0, or +1 depending on forecast sign
     # Apply each forecast position to its aligned realised return.
@@ -158,8 +158,8 @@ if __name__ == "__main__":
     total_ret_bh = float(bh_eq[-1] - 1.0)
     total_ret_strat = float(strat_eq[-1] - 1.0)
 
-    max_dd_bh, dur_bh = max_drawdown_and_duration(bh_eq)
-    max_dd_strat, dur_strat = max_drawdown_and_duration(strat_eq)
+    max_dd_bh, dur_bh = max_drawdown_and_duration(np.r_[1.0, bh_eq])
+    max_dd_strat, dur_strat = max_drawdown_and_duration(np.r_[1.0, strat_eq])
 
     ann_ret_bh = float(y.mean() * 252.0)
     ann_vol_bh = float(y.std(ddof=1) * np.sqrt(252.0))

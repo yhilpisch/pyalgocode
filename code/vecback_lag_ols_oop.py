@@ -26,7 +26,7 @@ class LagOLSBacktest:
     This class loads daily prices for a single instrument, converts them
     to log-returns, builds a lagged design matrix, fits a linear model
     of returns on their own lags, and derives a simple long/short
-    strategy from the sign of the model's forecast.
+    strategy from the sign of the model's in-sample fitted returns.
     """
 
     def __init__(self, csv_path: str="data/epat_eod.csv",
@@ -85,8 +85,8 @@ class LagOLSBacktest:
         if self.beta is None:
             self.fit()
         X_design = np.column_stack([np.ones(self.X.shape[0]), self.X])
-        y_pred = X_design @ self.beta  # one-step-ahead return forecasts
-        pos = np.sign(y_pred)  # desired position based on forecast sign
+        y_pred = X_design @ self.beta  # in-sample fitted returns
+        pos = np.sign(y_pred)  # desired position based on the fitted sign
         strat_rets = pos * self.y  # gross strategy returns
         turnover = np.abs(pos[1:] - pos[:-1])  # trade size per step
         strat_rets[1:] = strat_rets[1:] - self.cost * turnover  # apply costs
@@ -153,8 +153,8 @@ if __name__ == "__main__":
     total_ret_bh = float(eq_bh[-1] - 1.0)
     total_ret_strat = float(eq_strat[-1] - 1.0)
 
-    max_dd_bh, dur_bh = max_drawdown_and_duration(eq_bh)
-    max_dd_strat, dur_strat = max_drawdown_and_duration(eq_strat)
+    max_dd_bh, dur_bh = max_drawdown_and_duration(np.r_[1.0, eq_bh])
+    max_dd_strat, dur_strat = max_drawdown_and_duration(np.r_[1.0, eq_strat])
 
     ann_ret_bh = float(backtest.y.mean() * 252.0)
     ann_vol_bh = float(backtest.y.std(ddof=1) * np.sqrt(252.0))

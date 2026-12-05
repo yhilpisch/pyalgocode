@@ -32,7 +32,9 @@ class WalkForwardOLS:
 
     def __init__(self, prices: pd.Series,
                  lags: int=7, cost: float=0.0001) -> None:
-        self.prices = prices
+        if not prices.index.is_unique:
+            raise ValueError("prices must have one observation per timestamp")
+        self.prices = prices.sort_index()
         self.lags = lags
         self.cost = cost
 
@@ -68,8 +70,14 @@ class WalkForwardOLS:
         """
         X, y, dates = self._build_features()
         n = X.shape[0]
+        if not 0 < min_train < n:
+            raise ValueError("min_train must leave at least one test period")
+        if step < 1:
+            raise ValueError("step must be at least one period")
+
         equity = [1.0]
-        eq_dates = [dates[0]]
+        eq_dates = [dates[min_train - 1]]
+        previous_position = None
         i = min_train
         while i < n:
             end = min(i + step, n)
@@ -81,6 +89,10 @@ class WalkForwardOLS:
             rets = pos * y[i:end]
             turnover = np.abs(np.diff(pos))
             rets[1:] -= self.cost * turnover
+            # The position carries across model refits.
+            if previous_position is not None:
+                rets[0] -= self.cost * abs(pos[0] - previous_position)
+            previous_position = pos[-1]
             for r in rets:
                 equity.append(equity[-1] * np.exp(float(r)))
             eq_dates.extend(dates[i:end])

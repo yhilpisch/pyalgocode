@@ -58,8 +58,8 @@ def _vectorized_results() -> dict[str, float]:
     eq_bh = np.exp(np.cumsum(y))
     eq_strat = np.exp(np.cumsum(strat_rets))
 
-    mdd_bh, _ = vbo.max_drawdown_and_duration(eq_bh)
-    mdd_strat, _ = vbo.max_drawdown_and_duration(eq_strat)
+    mdd_bh, _ = vbo.max_drawdown_and_duration(np.r_[1.0, eq_bh])
+    mdd_strat, _ = vbo.max_drawdown_and_duration(np.r_[1.0, eq_strat])
 
     stats_bh = _annualized_stats(y)
     stats_strat = _annualized_stats(strat_rets)

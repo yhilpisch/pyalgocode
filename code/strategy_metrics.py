@@ -81,8 +81,7 @@ class StrategyMetrics:
             data_df = data.copy()
         if from_pnl:
             data_df = data_df.apply(self._to_returns_from_pnl)
-        data_df = data_df.dropna(how="all")  # drop rows that are all NaN
-        return data_df
+        return data_df.sort_index().dropna(how="all")
 
     def _align_with_benchmark(
         self,
@@ -92,11 +91,7 @@ class StrategyMetrics:
         if self.benchmark is None:
             return rets, None
         bench = self.benchmark.sort_index().dropna()
-        # align on common dates
-        joint = rets.join(bench.to_frame("benchmark"), how="inner")
-        rets_aligned = joint[rets.columns]
-        bench_aligned = joint["benchmark"]
-        return rets_aligned, bench_aligned
+        return rets.align(bench, join="inner", axis=0)
 
     @staticmethod
     def _max_drawdown_and_duration(
@@ -136,7 +131,7 @@ class StrategyMetrics:
         ann_vol = sigma * np.sqrt(self.periods_per_year)
 
         # total and annualized return from compounded equity
-        equity = np.cumprod(1.0 + rets_clean.to_numpy())
+        equity = np.r_[1.0, np.cumprod(1.0 + rets_clean.to_numpy())]
         total_ret = float(equity[-1] - 1.0)
 
         # Sharpe ratio based on periodic risk-free rate
